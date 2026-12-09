@@ -1,3 +1,16 @@
+## 0.11.0
+
+- Bump vector to 0.63.0 ([release notes](https://vector.dev/releases/0.63.0/))
+- Update hassio-addons base image to v9.6.0
+- Use map type `app_config` instead of `addon_config`, which Supervisor 2026.07.1 and later flag as legacy ([#8](https://github.com/twiebe/hassos-addons/issues/8)). Needs Supervisor 2026.07.1 or later.
+
+Generated configs need no changes. If you use a config override, check these:
+
+- VRL on metric events: `.gauge`, `.counter` and so on now return an object with the value instead of null. This changes `exists()`, `encode_json(.)`, `keys(.)` and `unnest`.
+- `syslog` source in UDP mode now drops datagrams over `max_length`.
+- `native_json` codec writes a new format that older Vector versions cannot read. Upgrade consumers first.
+- Sink `acknowledgements` now override the global setting.
+
 ## 0.10.0
 
 - Bump vector to 0.62.0 ([release notes](https://vector.dev/releases/0.62.0/))
