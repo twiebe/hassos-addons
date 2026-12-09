@@ -4,7 +4,6 @@ url: "https://github.com/twiebe/hassos-addons-vector"
 version: "dev-261b369"
 slug: "vector_dev"
 stage: experimental
-advanced: true
 image: "ghcr.io/twiebe/hassos-addons-vector-{arch}"
 arch:
   - aarch64

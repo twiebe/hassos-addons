@@ -1,3 +1,8 @@
+## 0.12.0
+
+- Options are documented on the app's Documentation tab
+- Build the image without the deprecated `build.yaml` and label it as an app
+
 ## 0.11.0
 
 - Bump vector to 0.63.0 ([release notes](https://vector.dev/releases/0.63.0/))

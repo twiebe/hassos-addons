@@ -46,7 +46,7 @@ release: check-addon ## Copy ADDON-dev to ADDON as VERSION and commit (needs cha
 	@name=$$(grep '^name:' $(ADDON)/config.yaml); slug=$$(grep '^slug:' $(ADDON)/config.yaml); \
 	rm -rf $(ADDON).new && cp -R $(DEV) $(ADDON).new && \
 	sed -e "s/^name: .*/$$name/" -e "s/^slug: .*/$$slug/" -e 's/^version: .*/version: "$(VERSION)"/' \
-		-e '/^stage: /d' -e '/^advanced: /d' $(DEV)/config.yaml > $(ADDON).new/config.yaml && \
+		-e '/^stage: /d' $(DEV)/config.yaml > $(ADDON).new/config.yaml && \
 	rm -rf $(ADDON) && mv $(ADDON).new $(ADDON)
 	git add -A $(ADDON)
 	git commit -m "chore($(ADDON)): release $(VERSION)"
