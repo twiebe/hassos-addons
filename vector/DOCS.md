@@ -1,0 +1,83 @@
+# Vector
+
+## How it works
+
+On startup the app generates a Vector configuration from your app options and starts the Vector process. The generated configuration is printed to the app log at startup (with credentials obfuscated) so you can verify it without needing shell access.
+
+## Sources
+
+Logs are collected from the **systemd journal** (`journald`), which on Home Assistant OS includes all system services, the supervisor, and any Docker containers running as apps.
+
+## Transforms
+
+Two optional transforms can be applied before logs are forwarded:
+
+### Lowercase Field Names
+
+Normalises all field names to lowercase. Journald emits many fields in uppercase (e.g. `CONTAINER_NAME`, `_SYSTEMD_UNIT`). Enabling this makes field names consistent and easier to work with in most log backends.
+
+### Rename Host Field
+
+Vector's journald source attaches the hostname under the field `host`. If your log backend or query conventions expect a different name (e.g. `hostname`), enable this transform and set the desired field name.
+
+The two transforms are independent and can be combined. When both are enabled, lowercase is applied first, then the host field is renamed.
+
+## Sinks
+
+Endpoint URLs must include an explicit `http://` or `https://` scheme. An endpoint that is empty or has no scheme fails startup with an error in the app log rather than being silently completed with a default.
+
+### VictoriaLogs
+
+[VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) exposes an Elasticsearch-compatible bulk ingest API, which is what Vector uses under the hood — the sink type in Vector's config is `elasticsearch`, but the app models this honestly as `victorialogs` since the configuration (in particular the `query` parameters) is specific to VictoriaLogs and not portable to plain Elasticsearch or OpenSearch.
+
+The following VictoriaLogs-specific query parameters are always set in the generated config:
+
+| Parameter | Value | Purpose |
+|---|---|---|
+| `_msg_field` | `message` | Tells VictoriaLogs which field contains the log message |
+| `_time_field` | `timestamp` | Tells VictoriaLogs which field contains the timestamp |
+| `_stream_fields` | auto or configured | Fields used to group logs into streams |
+
+`_stream_fields` is auto-generated based on the active transforms: it uses the host field name (as renamed, if applicable) and `container_name` or `CONTAINER_NAME` depending on whether lowercase is enabled. You can override this by setting the Stream Fields option explicitly.
+
+Compression is fixed at `gzip` and the Elasticsearch healthcheck is disabled — VictoriaLogs does not expose that endpoint.
+
+| Option | Description |
+|---|---|
+| Endpoint URL | Full URL of your VictoriaLogs ingest endpoint |
+| Auth Username | Basic auth username (leave empty to disable) |
+| Auth Password | Basic auth password |
+| Stream Fields | Override the auto-generated `_stream_fields` value |
+| Ignore Fields | Comma-separated list of fields to drop before forwarding (e.g. `log.offset,event.original`) |
+
+### Loki
+
+[Loki](https://grafana.com/oss/loki/) is supported via Vector's native `loki` sink. This includes [Grafana Cloud](https://grafana.com/products/cloud/) hosted Loki.
+
+Stream labels are auto-generated from the active transforms using the same logic as VictoriaLogs stream fields: the host field name and `container_name` / `CONTAINER_NAME` depending on whether lowercase is enabled. Fields used as labels are removed from the log body to avoid duplication. Compression is fixed at `gzip`.
+
+| Option | Description |
+|---|---|
+| Endpoint URL | Full URL of your Loki endpoint (e.g. `https://logs-prod-us-central1.grafana.net`) |
+| Auth Username | Basic auth username — for Grafana Cloud this is your numeric org ID |
+| Auth Password | Basic auth password — for Grafana Cloud this is your API token |
+| Tenant ID | Sets the `X-Scope-OrgID` header — required for Grafana Cloud and multi-tenant Loki deployments |
+| Encoding | Log body encoding: `text` (the `message` field only) or `json` (full structured event) |
+
+## Config override
+
+For use cases not covered by the app options, you can supply a handwritten Vector configuration file. Enable **Override Config** and set **Override Config Path** to the path of your file (default: `vector.yaml`).
+
+The override file lives in the app's own config directory, `app_configs/{repo}_vector/` on the host (`addon_configs` before Supervisor 2026.07). You can manage files there via the Samba app or the Studio Code Server app.
+
+**Override Config Path** is resolved relative to that directory, so the default `vector.yaml` refers to `app_configs/{repo}_vector/vector.yaml` — just drop the file in and go. A subdirectory works too (e.g. `conf/vector.yaml`). For backwards compatibility an absolute path is also accepted and used verbatim; the app config dir is mounted at `/config` inside the container, so the previous default `/config/vector.yaml` continues to point at the same file.
+
+When override mode is active, **all other app options are ignored entirely** — the app copies your file directly to the Vector config location and starts Vector with it. The generated config is not written and no transforms are applied. The override file is still printed to the app log at startup (with passwords obfuscated).
+
+This is useful when you need additional inputs, complex routing, or full control over the Vector topology.
+
+The override file must be a valid [Vector configuration file](https://vector.dev/docs/reference/configuration/).
+
+## Source
+
+The source code for this app is available at [github.com/twiebe/hassos-addons-vector](https://github.com/twiebe/hassos-addons-vector).
