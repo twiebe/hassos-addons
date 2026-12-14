@@ -1,7 +1,14 @@
 ## 0.12.0
 
+- Bump vector to 0.64.0 ([release notes](https://vector.dev/releases/0.64.0/))
 - Options are documented on the app's Documentation tab
 - Build the image without the deprecated `build.yaml` and label it as an app
+
+Generated configs need no changes. If you use a config override, check these:
+
+- `healthcheck: false` and `acknowledgements: true` no longer load. Write `healthcheck: { enabled: false }` and `acknowledgements: { enabled: true }`.
+- `acknowledgements` on a source (e.g. `journald`) is no longer accepted. Set it on the sinks instead.
+- The `opentelemetry` sink's nested `protocol: { type: http, ... }` block is deprecated. Use `protocol: http` with `uri` at the sink level.
 
 ## 0.11.0
 
