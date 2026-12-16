@@ -1,7 +1,7 @@
 name: "Vector (dev)"
 description: "Vector observability data pipeline — collect, transform, and route logs"
 url: "https://github.com/twiebe/hassos-addons-vector"
-version: "dev-261b369"
+version: "dev-84a2cf0"
 slug: "vector_dev"
 stage: experimental
 image: "ghcr.io/twiebe/hassos-addons-vector-{arch}"
